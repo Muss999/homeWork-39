@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Document</title>
+        <link rel="stylesheet" href="./style.css" />
+        <script src="./request.js"></script>
+    </head>
+    <body>
+        <div class="container" id="container">
+            <div class="posts" id="posts"></div>
+            <form class="post-form" id="postForm">
+                <div class="first-column">
+                    <select
+                        name="country"
+                        id="countrySelect"
+                        class="form__select"
+                    >
+                        <option value="">Select country</option>
+                    </select>
+                    <input type="date" class="form-input" id="dateInput" />
+                </div>
+                <div class="second-column">
+                    <textarea
+                        name="text"
+                        id="textArea"
+                        class="form__textArea"
+                        placeholder="Write your text"
+                    ></textarea>
+                    <button type="submit" class="post-btn" id="postBtn">
+                        Add post
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <script>
+            const container = document.getElementById("container");
+            const postsDiv = document.getElementById("posts");
+            const postForm = document.getElementById("postForm");
+            const select = document.getElementById("countrySelect");
+            const inputDate = document.getElementById("dateInput");
+            const textArea = document.getElementById("textArea");
+            const postBtn = document.getElementById("postBtn");
+
+            let posts = JSON.parse(localStorage.getItem("storagePosts")) || [];
+
+            const printCountry = (responseText) => {
+                const countryArr = JSON.parse(responseText);
+                for (let i = 0; i < countryArr.length; i++) {
+                    const optionBlock = document.createElement("option");
+                    optionBlock.value = countryArr[i].name;
+                    optionBlock.innerText = countryArr[i].name;
+
+                    select.appendChild(optionBlock);
+                }
+            };
+
+            const readPosts = () => {
+                for (let i = 0; i < posts.length; i++) {
+                    createPost(posts[i]);
+                }
+            };
+
+            const createPost = (postObj) => {
+                const post = document.createElement("div");
+                const postTop = document.createElement("div");
+                const btnBlock = document.createElement("div");
+                const postP = document.createElement("p");
+                const hr = document.createElement("hr");
+                const postContent = document.createElement("p");
+                const deleteBtn = document.createElement("button");
+                const editBtn = document.createElement("button");
+
+                post.className = "post";
+                postTop.className = "post-top";
+                postP.className = "post_p";
+                btnBlock.className = "btn-block";
+                deleteBtn.className = "btn";
+                editBtn.className = "btn";
+                postContent.className = "post-content";
+
+                postP.innerHTML = `Post <b>#${postObj.id}</b> at <b>${postObj.date}</b> being in: <b>${postObj.country}</b>`;
+                deleteBtn.innerText = "Delete";
+                editBtn.innerText = "Edit";
+                deleteBtn.setAttribute("type", "button");
+                editBtn.setAttribute("type", "button");
+                postContent.innerText = postObj.text;
+
+                postTop.appendChild(postP);
+                postTop.appendChild(btnBlock);
+                btnBlock.appendChild(editBtn);
+                btnBlock.appendChild(deleteBtn);
+                post.appendChild(postTop);
+                post.appendChild(hr);
+                post.appendChild(postContent);
+                postsDiv.appendChild(post);
+                container.appendChild(postsDiv);
+
+                deleteBtn.addEventListener("click", () => {
+                    const userConfirm = confirm("Delete this post?");
+                    if (userConfirm) {
+                        posts.splice(postObj.id - 1, 1);
+                        // post.remove();
+
+                        for (let i = 0; i < posts.length; i++) {
+                            posts[i].id = i + 1;
+                        }
+
+                        localStorage.setItem(
+                            "storagePosts",
+                            JSON.stringify(posts)
+                        );
+                        // postsDiv.remove();
+                        postsDiv.innerHTML = "";
+                        readPosts();
+                    }
+                });
+
+                editBtn.addEventListener("click", () => {
+                    inputDate.value = postObj.date;
+                    select.value = postObj.country;
+                    textArea.value = postObj.text;
+                });
+            };
+
+            request({
+                method: "GET",
+                url: "http://146.185.154.90:8080/restcountries/rest/v2/all",
+                success: printCountry,
+                error: () => {
+                    alert(`Something went wrong :(`);
+                },
+            });
+
+            readPosts();
+
+            postForm.addEventListener("submit", (event) => {
+                event.preventDefault();
+
+                if (
+                    inputDate.value === "" ||
+                    select.value === "" ||
+                    textArea.value === ""
+                ) {
+                    alert("Some inputs are empty!!!");
+                    return;
+                }
+
+                const postObj = {};
+                postObj.id = posts.length + 1;
+                postObj.date = inputDate.value;
+                postObj.country = select.value;
+                postObj.text = textArea.value;
+                posts.push(postObj);
+                localStorage.setItem("storagePosts", JSON.stringify(posts));
+
+                createPost(postObj);
+
+                inputDate.value = "";
+                select.value = "";
+                textArea.value = "";
+            });
+        </script>
+    </body>
+</html>
